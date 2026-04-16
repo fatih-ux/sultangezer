@@ -1,0 +1,619 @@
+<!DOCTYPE html>
+<html lang="tr">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <title>Sultan'a Özel</title>
+    <style>
+        :root {
+            --bg-color: #fce4ec; 
+            --box-bg: #ffffff;
+            --text-color: #444;
+            --accent-color: #d81b60; 
+            --paper-color: #ffffff; 
+            --envelope-color: #f06292;
+            --envelope-dark: #ad1457;
+        }
+
+        body, html {
+            margin: 0;
+            padding: 0;
+            width: 100%;
+            height: 100%;
+            font-family: 'Segoe UI', -apple-system, BlinkMacSystemFont, Roboto, sans-serif;
+            background-color: var(--bg-color);
+            color: var(--text-color);
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            overflow: hidden;
+            -webkit-tap-highlight-color: transparent;
+        }
+
+        /* GİRİŞ VE DOĞRULAMA KUTUCUĞU */
+        .auth-container {
+            width: 85%;
+            max-width: 400px;
+            background-color: var(--box-bg);
+            padding: 25px;
+            border-radius: 20px;
+            box-shadow: 0 15px 35px rgba(0,0,0,0.1);
+            text-align: center;
+            z-index: 100;
+            transition: all 0.6s cubic-bezier(0.4, 0, 0.2, 1);
+        }
+
+        .auth-container.hidden {
+            transform: scale(0.5) translateY(-100px);
+            opacity: 0;
+            pointer-events: none;
+            filter: blur(15px);
+        }
+
+        .auth-text {
+            font-size: 15px;
+            line-height: 1.5;
+            margin-bottom: 20px;
+        }
+
+        .question-text {
+            font-weight: bold;
+            margin-bottom: 15px;
+            display: block;
+            color: var(--accent-color);
+        }
+
+        .answer-input {
+            width: 100%;
+            padding: 12px;
+            border: 2px solid #eee;
+            border-radius: 12px;
+            font-size: 16px;
+            outline: none;
+            transition: border-color 0.3s;
+            box-sizing: border-box;
+            margin-bottom: 15px;
+            font-family: inherit;
+        }
+
+        .answer-input:focus {
+            border-color: var(--accent-color);
+        }
+
+        .auth-btn, .option-btn {
+            background-color: var(--accent-color);
+            color: white;
+            border: none;
+            padding: 12px 25px;
+            border-radius: 12px;
+            font-size: 15px;
+            cursor: pointer;
+            width: 100%;
+            margin-bottom: 10px;
+            transition: transform 0.1s, background-color 0.3s;
+            font-family: inherit;
+        }
+
+        .option-btn {
+            width: auto;
+            flex: 1;
+        }
+
+        .final-options {
+            display: flex;
+            gap: 10px;
+            margin-top: 15px;
+        }
+
+        .hidden-el { display: none; }
+
+        /* ZARF VE MEKTUP ALANI */
+        #letter-area {
+            position: absolute;
+            width: 100%;
+            height: 100%;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            opacity: 0;
+            pointer-events: none;
+            transition: opacity 1s ease;
+        }
+
+        #letter-area.visible {
+            opacity: 1;
+            pointer-events: auto;
+        }
+
+        /* ZARF KATMANLARI */
+        .envelope-wrapper {
+            position: relative;
+            width: 280px;
+            height: 200px;
+            background-color: var(--envelope-color);
+            border-radius: 0 0 10px 10px;
+            cursor: pointer;
+            box-shadow: 0 15px 30px rgba(0,0,0,0.2);
+            z-index: 5;
+        }
+
+        .envelope-front {
+            position: absolute;
+            bottom: 0;
+            width: 0;
+            height: 0;
+            border-left: 140px solid transparent;
+            border-right: 140px solid transparent;
+            border-bottom: 100px solid var(--envelope-dark);
+            z-index: 10;
+        }
+
+        .envelope-front::after {
+            content: '';
+            position: absolute;
+            bottom: -100px;
+            left: -140px;
+            width: 0;
+            height: 0;
+            border-left: 140px solid var(--envelope-color);
+            border-top: 100px solid transparent;
+            border-bottom: 100px solid transparent;
+        }
+
+        .envelope-front::before {
+            content: '';
+            position: absolute;
+            bottom: -100px;
+            right: -140px;
+            width: 0;
+            height: 0;
+            border-right: 140px solid var(--envelope-color);
+            border-top: 100px solid transparent;
+            border-bottom: 100px solid transparent;
+        }
+
+        .envelope-flap {
+            position: absolute;
+            top: 0;
+            left: 0;
+            width: 0;
+            height: 0;
+            border-left: 140px solid transparent;
+            border-right: 140px solid transparent;
+            border-top: 110px solid var(--envelope-dark);
+            transform-origin: top;
+            transition: transform 0.6s ease;
+            z-index: 11;
+        }
+
+        .open .envelope-flap {
+            transform: rotateX(180deg);
+            z-index: 4;
+        }
+
+        /* MEKTUP KAĞIDI */
+        .paper {
+            position: absolute;
+            top: 20px;
+            left: 15px;
+            width: 250px;
+            height: 170px;
+            background-color: var(--paper-color);
+            border-radius: 5px;
+            z-index: 6;
+            transition: transform 1s ease 0.6s, width 0.8s ease 1.5s, height 0.8s ease 1.5s, top 0.8s ease 1.5s, left 0.8s ease 1.5s;
+            padding: 20px;
+            box-sizing: border-box;
+            overflow: hidden;
+            box-shadow: 0 2px 10px rgba(0,0,0,0.1);
+        }
+
+        .open .paper {
+            transform: translateY(-120px);
+        }
+
+        .full-paper {
+            position: fixed !important;
+            top: 5% !important;
+            left: 5% !important;
+            width: 90% !important;
+            height: 90% !important;
+            z-index: 200 !important;
+            transform: translateY(0) !important;
+            overflow-y: auto !important;
+            padding: 30px !important;
+            border-radius: 15px;
+        }
+
+        /* DAKTİLO EFEKTİ AÇ/KAPA SWITCH */
+        .switch-container {
+            display: flex;
+            align-items: center;
+            justify-content: flex-end;
+            margin-bottom: 15px;
+            font-size: 13px;
+            color: #888;
+            opacity: 0;
+            transition: opacity 0.5s ease;
+            pointer-events: none;
+        }
+
+        .full-paper .switch-container {
+            opacity: 1;
+            pointer-events: auto;
+        }
+
+        .switch {
+            position: relative;
+            display: inline-block;
+            width: 44px;
+            height: 24px;
+            margin-left: 10px;
+        }
+
+        .switch input {
+            opacity: 0;
+            width: 0;
+            height: 0;
+        }
+
+        .slider {
+            position: absolute;
+            cursor: pointer;
+            top: 0; left: 0; right: 0; bottom: 0;
+            background-color: #ccc;
+            transition: .4s;
+            border-radius: 24px;
+        }
+
+        .slider:before {
+            position: absolute;
+            content: "";
+            height: 18px;
+            width: 18px;
+            left: 3px;
+            bottom: 3px;
+            background-color: white;
+            transition: .4s;
+            border-radius: 50%;
+        }
+
+        input:checked + .slider {
+            background-color: var(--accent-color);
+        }
+
+        input:checked + .slider:before {
+            transform: translateX(20px);
+        }
+
+        /* DAKTİLO FONTU */
+        #typewriter-text {
+            font-family: 'Courier New', Courier, monospace;
+            font-size: 15px;
+            line-height: 1.8;
+            white-space: pre-wrap;
+            color: #333;
+        }
+
+        /* BUTON VE KONFETİ */
+        .minnet-container {
+            text-align: center;
+            margin: 40px 0;
+        }
+
+        #minnet-btn {
+            background-color: var(--accent-color);
+            color: white;
+            border: none;
+            padding: 15px 35px;
+            border-radius: 50px;
+            font-size: 18px;
+            font-weight: bold;
+            display: none;
+            cursor: pointer;
+            box-shadow: 0 4px 15px rgba(216, 27, 96, 0.4);
+            transition: transform 0.2s;
+            font-family: inherit;
+        }
+
+        @keyframes pulse {
+            0% { transform: scale(1); }
+            50% { transform: scale(1.15); }
+            100% { transform: scale(1); }
+        }
+
+        .btn-active { animation: pulse 0.3s ease-out; }
+
+        #thanks-text {
+            color: var(--accent-color);
+            display: block;
+            margin-bottom: 10px;
+            font-weight: bold;
+            font-size: 16px;
+            min-height: 24px;
+            opacity: 0; /* Başlangıçta görünmez */
+            transform: scale(0.8); /* Hafif küçük başlar */
+            /* ESKİ transition: opacity 0.8s ease; KALDIRILDI */
+        }
+
+        /* YENİ: Teşekkür Yazısı Fade-In, Pulse ve Fade-Out Animasyonu */
+        @keyframes thanksPulseFade {
+            0% { 
+                opacity: 0; 
+                transform: scale(0.8); 
+            }
+            10% { 
+                opacity: 1; 
+                transform: scale(1.05); /* Hafif büyüme (pulse swell) */
+            }
+            20% { 
+                opacity: 1; 
+                transform: scale(1); /* Settle pulse */
+            }
+            80% { 
+                opacity: 1; 
+                transform: scale(1); /* Görünür kalma */
+            }
+            100% { 
+                opacity: 0; 
+                transform: scale(0.9); /* Yumuşak kaybolma ve küçülme */
+            }
+        }
+
+        /* Animasyonu tetikleyen sınıf */
+        .show-thanks-anim {
+            animation: thanksPulseFade 2s ease-in-out forwards;
+        }
+
+        .confetti {
+            position: fixed;
+            width: 10px;
+            height: 10px;
+            pointer-events: none;
+            z-index: 1000;
+        }
+
+        @keyframes fall {
+            to { transform: translateY(100vh) rotate(360deg); }
+        }
+    </style>
+</head>
+<body>
+
+    <div class="auth-container" id="auth-box">
+        <div id="quiz-flow">
+            <div class="auth-text" id="intro-text">
+                Merhaba. Bu kod, özel biri için ona değer veren biri tarafınca kodlanmıştır. Lütfen aşağıdaki alana karşına çıkan üç soru ile ilgili cevapları yazarak kimliğini doğrula.
+            </div>
+            
+            <div id="question-container">
+                <span class="question-text" id="q-label">"Evime geldiğinde sana yaptığım yağlı masajdaki yağın aroması neydi?"</span>
+                <input type="text" class="answer-input" id="ans-input" placeholder="Cevabın...">
+                <button class="auth-btn" onclick="nextStep()">Onayla</button>
+            </div>
+        </div>
+
+        <div id="final-step" class="hidden-el">
+            <div class="auth-text">
+                Evet... Demek gerçekten sensin. Başka herhangi birinin okuyabileceği bir kod hazırlamak istemedim. Şimdi hazırsan, hadi o özel nota geçelim...
+            </div>
+            <div class="final-options">
+                <button class="option-btn" onclick="startLetter()">Nota geç</button>
+                <button class="option-btn" style="background:#888;" onclick="resetAll()">Soruları tekrar dene</button>
+            </div>
+        </div>
+    </div>
+
+    <div id="letter-area">
+        <div class="envelope-wrapper" id="envelope" onclick="handleEnvelope()">
+            <div class="envelope-flap"></div>
+            <div class="envelope-front"></div>
+            <div class="paper" id="paper">
+                
+                <div class="switch-container">
+                    Daktilo Efekti
+                    <label class="switch">
+                        <input type="checkbox" id="typewriter-switch" checked onchange="toggleTypewriter()">
+                        <span class="slider"></span>
+                    </label>
+                </div>
+
+                <div id="typewriter-text"></div>
+                <div class="minnet-container">
+                    <span id="thanks-text"></span>
+                    <button id="minnet-btn" onclick="celebrate()">Minnet</button>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        // --- SORU AYARLARI ---
+        const questions = [
+            {q: '"Evime geldiğinde sana yaptığım yağlı masajdaki yağın aroması neydi?"', a: 'lavanta', feedback: 'Evet bu doğru. Kabul et güzel bir deneyimdi :) Her neyse, sırada ikinci soru var.'},
+            {q: '"Seninle ilk yüz yüze gelip oturduğumuz ve kahve içtiğimiz yerin adı neydi?"', a: 'sade', feedback: 'Daha okulun ilk gününden güzel bir ders ekme, bolca kahve ve çeşit çeşit fal ile geçen eşsiz bir gündü. Sırada üçüncü ve son soru var.'},
+            {q: '"T.C. Kimlik Numaran nedir?"', a: '20267205970', feedback: ''}
+        ];
+
+        let currentQ = 0;
+
+        function trNormalize(str) {
+            return str.toLowerCase()
+                .replace(/ğ/g, 'g').replace(/ü/g, 'u').replace(/ş/g, 's')
+                .replace(/ı/g, 'i').replace(/ö/g, 'o').replace(/ç/g, 'c')
+                .trim();
+        }
+
+        function nextStep() {
+            const input = document.getElementById('ans-input');
+            const userVal = trNormalize(input.value);
+            const correctVal = trNormalize(questions[currentQ].a);
+
+            if (userVal === correctVal) {
+                if (currentQ < questions.length - 1) {
+                    document.getElementById('intro-text').innerText = questions[currentQ].feedback;
+                    currentQ++;
+                    document.getElementById('q-label').innerText = questions[currentQ].q;
+                    input.value = '';
+                } else {
+                    document.getElementById('quiz-flow').classList.add('hidden-el');
+                    document.getElementById('final-step').classList.remove('hidden-el');
+                }
+            } else {
+                alert("Hatalı bilgi girdiniz. Eğer sensen dikkatli düşün ya da cevabını kontrol et. Eğer Sultan değilsen bu koddan uzak dur.");
+            }
+        }
+
+        function resetAll() {
+            currentQ = 0;
+            document.getElementById('quiz-flow').classList.remove('hidden-el');
+            document.getElementById('final-step').classList.add('hidden-el');
+            document.getElementById('intro-text').innerText = "Sorulara baştan başlıyoruz...";
+            document.getElementById('q-label').innerText = questions[0].q;
+            document.getElementById('ans-input').value = '';
+        }
+
+        // --- MEKTUP AKIŞI ---
+        function startLetter() {
+            document.getElementById('auth-box').classList.add('hidden');
+            setTimeout(() => {
+                document.getElementById('letter-area').classList.add('visible');
+            }, 600);
+        }
+
+        function handleEnvelope() {
+            const env = document.getElementById('envelope');
+            const pap = document.getElementById('paper');
+            
+            if (!env.classList.contains('open')) {
+                env.classList.add('open');
+                setTimeout(() => {
+                    pap.classList.add('full-paper');
+                    typeMessage(); 
+                }, 2200);
+            }
+        }
+
+        // --- MEKTUP METNİ VE DAKTİLO ---
+        const message = `Pek sevgili Rabia Sultan GEZER'e,
+
+Elbette şu an sana bu cümleleri yapay zekaya yazdırıp sadece uzun bir mesaj (hatta belki kısa bir tane) olarak atabilirdim. Ancak şaka bir yana dersek, ilk tanıştığımız günden beri verilen sözlere, özellikle de kendi verdiğim sözlere ne kadar değer verdiğimi biliyorsundur. Ve bugün de sana bir söz verdim, gönlünü alacağımı söyledim ve alacağım da.
+
+Aslında bunu yapmama gerek bile yok bence, şayet gerek 1 saat seni görüp yanında olabilmek için 3,5 saat yol çekip istanbulun bir ucundan diğerine gelmemden, gerek işe ilk başladığın zamanlarda bacakların ağrıyor diye kas gevşeticiden masaja iyiliğini ve sağlığını düşünmemden, gerekse yine iş yerine yeni alışma sürecinde çeşitli bahanelerle başakşehire kadar uzanan o uzun yolunda sana eşlik etmemden zaten anlamışsındır benim için ne denli değerli olduğunu.
+
+O gün ki 'gözlük benden değerli mi' muhabbetti tabii ki bir şakaydı doğal olarak. Değil bir gözlük, iki gözümün önemi dahi senden kıymetli değil bunu çok samimi söylüyorum. Yine de adı özür olduğundan, o an yaptığım bu şakanın küçük de olsa kalbini kırabileceği ihtimalini varsayarsak, gerçekten çok özür dilerim... Ancak dediğim gibi, bu mesajı bir özür için değil, aksine bir teşekkür için yazıyorum. Sana verdiğim değer ve şu özür muhabbeti bunun sadece bahanesi oldu da diyebiliriz. 
+
+Genel yazılı sohbetimizde bir süre sonra kolay kolay göremeyeceğin, gözden kaçabilecek basit bir mesaj ya da yüzüne söylediğimde bile bir süre sonra unutup aklından çıkacak bir konuşma olmasını istemedim. Küçük şeylere önem veririm, şayet sevdiğim karakterleri büyük sayfalar yerine küçük kartlara çizmemdeki yegâne sebep de bu.
+
+İlerde bir gün belki bir iş yerine yerleşirken kutuna düşer bu kart, belki yeni bir eve taşınırken kanepenin üstünde bulursun, belki bir kitabın arasında, belki masanın bir kenarında, belki de dolabında tozlanmış bir rafta çıkar bu kart karşına.
+
+Belki bi gün, ne olduğunu bile unuttuğun bir gün, 'neymiş bu' diyerekten okutursun bu QR'ı. Tek isteğim, basit bir mesaj olmanın haricinde hayatındaki birinin sende ömür boyu kalacak bir kart ve günlerce süren bir uğraş ile satırlarca süren bir kod yazarak sana böyle minik ama değerli, anlamlı bir şey hazırlamasına vesile olabilecek kadar özel biri olduğunu hatırlaman, bilmen.
+
+Seninle geçirdiğimiz pek çok güzel anı var, ve beraber geçirmek istediğim pek çok anı da. Doğruyu söylemem gerekirse bu notu çok uzatmayıp, rastgele bir zamanda açıp okumaya başladığında seni bunaltmadan, darlamadan hızlıca bitirebileceğin çok uzun olmayan bir şey yazmaktı. Ancak konu sen ve sana verdiğim değer olunca, işler çok da öyle olmuyor işte. İster istemez uzayıp gidiyor cümleler.
+
+Tam şu noktada şunu söyleyebilirim ki, bu şekilde sana söyleyeceklerimi yazıya dökmeye kalkışsam ne okumaya senin sabrın, ne yazılacak koda güncel teknolojinin gelişmişliği, ne ömrümün bilinmez süresi ne de benim bilgi gücüm yeter. Dolayısıyla bu mektubu burada noktalıyorum. Aslında noktalamak doğru kelime değil, bunu bir virgül gibi düşün. Ancak devamı; bir başka kodda ya da mesajda değil, sen karşımdayken dudaklarımdan bizzat dökülecek kelimelerde olacak.
+
+Tam da bu sebeple, bu kodu şu an ilk okuttuğun andan başlayarak her okuttuğunda bana yazmanı ya da beni aramanı istiyorum. Belki yıllar sonra, belki de birkaç saat sonra. Ama seninle aramızda yakaladığımız bu bağın değil bu hayatta, hiçbir hayatta bozulmasını istemiyorum.
+
+Bil ki ne zaman ne yaşarsan yaşa. Ben elimden gelen bütün imkanlarla ve sahip olduğum bütün mental gücümle yanında olacağım. Canını sıkan, içini daraltan herhangi bir şey olduğunda sadece bir mesaj, arama ya da buluşma uzağındayım.
+
+Hayatının her anında, hiç değilse birinin senin gerçek değerini bildiğini, gördüğünü bilerek yaşa. Sana, içindeki insana, kalbinin zarafetine, ruhunun asaletine güvenen biri olduğunu bilerek yaşa. Sana inanan, herhangi bir güçlükte yıkılmayacağını, yer yer tökezlesen bile günün sonunda yine dimdik ayakta kalacağını bilen biri olduğunu bilerek yaşa.
+
+Sadece kendin için değil, sana inanan ben ve belki bunu söyleebiliriz ya da belli edemeyen sayısız insanın varlığı için yaşa. Cümlelerimi bu uzunca mektupta söyleceğim en gerçek, en samimi cümlelerle sonlandırmak istiyorum.
+
+İyi ki varsın, iyi ki seni tanımışım. İyi ki hayatıma girmiş ve iyi ki hayatını bana açmışsın. İyi ki yakınlaşmış, aramızdaki bu özel bağı kurabilmişiz. Şu hayatta gelecek önümüze neler çıkarırsa çıkarsın, şunu tereddüt etmeden söyleyebilirim ki seni tanımak hayatımı özel hissettiriyor. Senden basit bir özür dilememi beklerken aldığın bu minik sürpriz muhtemelen beklediğin bir şey değildi, ancak dilerim en büyük özürlerden daha mutlu edebilmiştir seni.
+
+Tekrardan iyi ki varsın, iyi ki hayatımdasın. Hayatıma kattığın bolca eğlence, huzur, mutluluk, biraz çılgınlık ve pek çok değer için sonsuz teşekkürlerimi sunuyorum. Hatta ilk tanıştığımızda bana 'sürekli teşekkür etmemem gerektiğini' söylemiştin. Dolayısıyla şu an ufak bir hile yapacağım ve bu mektubun en altına ufak bir buton koyacağım. 
+
+Sana hak ettiğin kadar teşekkür etmeye şu an başlasam ömrüm yetmez belki, ama dilediğin zaman bu butona tıklayıp benden bir teşekkür daha alabilirsin :)
+
+Kendine çok iyi bak, hep mutlu ol, hep güçlü ol, hep sağlıklı ol, hep huzurlu ol, hep neşeli ol, ve tabii ki hep hayatımın bir köşesinde ol...
+
+Çokça sevgi ve saygılarımla,
+Fatih Emin ABUT`;
+
+        let idx = 0;
+        let typingTimeout;
+        let effectEnabled = true;
+
+        function typeMessage() {
+            if (idx < message.length && effectEnabled) {
+                document.getElementById('typewriter-text').innerHTML += message.charAt(idx);
+                idx++;
+                const pap = document.getElementById('paper');
+                pap.scrollTop = pap.scrollHeight;
+                typingTimeout = setTimeout(typeMessage, 30);
+            } else if (idx >= message.length) {
+                document.getElementById('minnet-btn').style.display = 'inline-block';
+            }
+        }
+
+        function toggleTypewriter() {
+            const isChecked = document.getElementById('typewriter-switch').checked;
+            const textContainer = document.getElementById('typewriter-text');
+            const btn = document.getElementById('minnet-btn');
+            const paper = document.getElementById('paper');
+
+            if (!isChecked) {
+                effectEnabled = false;
+                clearTimeout(typingTimeout);
+                
+                const currentScroll = paper.scrollTop;
+                
+                textContainer.innerHTML = message;
+                btn.style.display = 'inline-block';
+                
+                paper.scrollTop = currentScroll;
+            } else {
+                effectEnabled = true;
+                textContainer.innerHTML = message.substring(0, idx);
+                
+                if (idx < message.length) {
+                    btn.style.display = 'none';
+                    typeMessage();
+                }
+            }
+        }
+
+        // --- BUTON EFEKTİ VE YENİ TEŞEKKÜR ANİMASYONU ---
+        let count = 0;
+
+        function celebrate() {
+            count++;
+            const btn = document.getElementById('minnet-btn');
+            const txt = document.getElementById('thanks-text');
+            
+            // Buton animasyonu (pulse)
+            btn.classList.remove('btn-active');
+            void btn.offsetWidth; // Force reflow to restart animation
+            btn.classList.add('btn-active');
+
+            // Yazı metni (Sadece 2 ve üzeri tıklamalarda x2, x3... gösterir)
+            txt.innerText = count >= 2 ? `Her şey için teşekkür ederim ×${count}` : "Her şey için teşekkür ederim";
+            
+            // --- YENİ: Fade In, Pulse, Fade Out Animasyon Mantığı ---
+            // Eğer animasyon zaten oynuyorsa, restart etmek için sınıfı kaldırıp tekrar ekliyoruz
+            txt.classList.remove('show-thanks-anim');
+            void txt.offsetWidth; // Force reflow to trigger animation restart
+            txt.classList.add('show-thanks-anim');
+            
+            // Konfeti fırlat
+            for(let i=0; i<20; i++) {
+                createPiece();
+            }
+        }
+
+        function createPiece() {
+            const colors = ['#d81b60', '#f06292', '#ffeb3b', '#4caf50', '#03a9f4'];
+            const p = document.createElement('div');
+            p.className = 'confetti';
+            p.style.left = Math.random() * 100 + 'vw';
+            p.style.top = '-10px';
+            p.style.backgroundColor = colors[Math.floor(Math.random() * colors.length)];
+            p.style.animation = `fall ${Math.random()*2 + 1}s linear forwards`;
+            document.body.appendChild(p);
+            setTimeout(() => p.remove(), 3000);
+        }
+    </script>
+</body>
+</html>
